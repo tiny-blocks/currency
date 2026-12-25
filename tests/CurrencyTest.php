@@ -9,6 +9,18 @@ use PHPUnit\Framework\TestCase;
 
 final class CurrencyTest extends TestCase
 {
+    #[DataProvider('currentCurrenciesDataProvider')]
+    public function testIsWithdrawnWhenCodeIsCurrentThenReturnsFalse(Currency $currency): void
+    {
+        /** @Given a currency present in the ISO-4217 list of current codes */
+
+        /** @When asking whether it was withdrawn */
+        $actual = $currency->isWithdrawn();
+
+        /** @Then the currency is reported as current */
+        self::assertFalse($actual);
+    }
+
     #[DataProvider('fractionDigitsDataProvider')]
     public function testFractionDigitsWhenCurrencyIsAccessedThenReturnsExpectedNumber(
         int $expected,
@@ -35,6 +47,18 @@ final class CurrencyTest extends TestCase
         /** @Then both are exactly three characters long */
         self::assertSame(3, strlen($name));
         self::assertSame(3, strlen($value));
+    }
+
+    public function testIsWithdrawnWhenEveryCurrencyIsAskedThenOnlyTheWithdrawnOnesAreReported(): void
+    {
+        /** @Given every currency of the enum */
+        $currencies = Currency::cases();
+
+        /** @When keeping only the withdrawn ones */
+        $withdrawn = array_filter($currencies, static fn(Currency $currency): bool => $currency->isWithdrawn());
+
+        /** @Then exactly the codes that left the ISO-4217 list are kept */
+        self::assertSame(['ANG', 'BGN', 'CUC', 'HRK', 'SLL', 'ZWL'], array_column($withdrawn, 'value'));
     }
 
     public static function currenciesDataProvider(): array
@@ -67,6 +91,9 @@ final class CurrencyTest extends TestCase
             'Currency XPF with digits 0' => ['currency' => Currency::XPF, 'expected' => 0],
             'Currency USD with digits 2' => ['currency' => Currency::USD, 'expected' => 2],
             'Currency EUR with digits 2' => ['currency' => Currency::EUR, 'expected' => 2],
+            'Currency XAD with digits 2' => ['currency' => Currency::from('XAD'), 'expected' => 2],
+            'Currency XCG with digits 2' => ['currency' => Currency::from('XCG'), 'expected' => 2],
+            'Currency ZWG with digits 2' => ['currency' => Currency::from('ZWG'), 'expected' => 2],
             'Currency BHD with digits 3' => ['currency' => Currency::BHD, 'expected' => 3],
             'Currency IQD with digits 3' => ['currency' => Currency::IQD, 'expected' => 3],
             'Currency JOD with digits 3' => ['currency' => Currency::JOD, 'expected' => 3],
@@ -76,6 +103,17 @@ final class CurrencyTest extends TestCase
             'Currency TND with digits 3' => ['currency' => Currency::TND, 'expected' => 3],
             'Currency CLF with digits 4' => ['currency' => Currency::CLF, 'expected' => 4],
             'Currency UYW with digits 4' => ['currency' => Currency::UYW, 'expected' => 4]
+        ];
+    }
+
+    public static function currentCurrenciesDataProvider(): array
+    {
+        return [
+            'Euro, the successor of BGN and HRK'      => ['currency' => Currency::EUR],
+            'Leone, the successor of SLL'             => ['currency' => Currency::SLE],
+            'Zimbabwe Gold, the successor of ZWL'     => ['currency' => Currency::ZWG],
+            'Caribbean Guilder, the successor of ANG' => ['currency' => Currency::XCG],
+            'Cuban Peso, the successor of CUC'        => ['currency' => Currency::CUP]
         ];
     }
 }

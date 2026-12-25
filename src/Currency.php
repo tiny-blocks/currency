@@ -179,14 +179,33 @@ enum Currency: string
     case VND = 'VND';
     case VUV = 'VUV';
     case WST = 'WST';
+    case XAD = 'XAD';
     case XAF = 'XAF';
     case XCD = 'XCD';
+    case XCG = 'XCG';
     case XOF = 'XOF';
     case XPF = 'XPF';
     case YER = 'YER';
     case ZAR = 'ZAR';
     case ZMW = 'ZMW';
+    case ZWG = 'ZWG';
     case ZWL = 'ZWL';
+
+    /**
+     * Tells whether the currency was withdrawn from the ISO-4217 list of current codes.
+     *
+     * <p>A withdrawn currency keeps its case, so stored amounts can still be read. Refuse it where a new
+     * amount is issued.</p>
+     *
+     * @return bool True if the code was withdrawn, false if it is current.
+     */
+    public function isWithdrawn(): bool
+    {
+        return match ($this) {
+            Currency::ANG, Currency::BGN, Currency::CUC, Currency::HRK, Currency::SLL, Currency::ZWL => true,
+            default                                                                                  => false
+        };
+    }
 
     /**
      * Returns the number of fraction digits for the currency.
