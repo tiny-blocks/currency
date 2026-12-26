@@ -6,17 +6,18 @@
 * [Installation](#installation)
 * [How to use](#how-to-use)
     + [Reading a currency](#reading-a-currency)
+    + [Creating from a code](#creating-from-a-code)
     + [Withdrawn currencies](#withdrawn-currencies)
 * [License](#license)
 * [Contributing](#contributing)
 
 ## Overview
 
-Models [ISO-4217](https://www.iso.org/iso-4217-currency-codes.html) currencies as a PHP enum, covering every current
-code that defines a number of fraction digits, plus codes withdrawn from the standard that stored amounts may still
-carry. Codes without fraction digits, such as precious metals, testing codes, and units of account, are left out.
-Resolves edge cases such as zero-decimal currencies (JPY, KRW), three-decimal currencies (BHD, KWD), and four-decimal
-currencies (CLF, UYW). Backed by a native PHP enum for zero-overhead comparison and type safety.
+An enum with the [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) currency codes and the number of fraction
+digits of each one, so an amount is never rounded to two digits when the currency has zero, three, or four.
+
+Codes without fraction digits, such as precious metals and testing codes, are not included. The library does not hold
+amounts, exchange rates, or symbols.
 
 ## Installation
 
@@ -28,8 +29,8 @@ composer require tiny-blocks/currency
 
 ### Reading a currency
 
-The library exposes the `Currency` enum. In addition to the alphabetic code, the matching number of fraction digits is
-available for the respective currency.
+Each case is named after its alphabetic code. `getFractionDigits()` returns how many digits an amount in that currency
+has after the decimal separator.
 
 ```php
 <?php
@@ -38,17 +39,33 @@ declare(strict_types=1);
 
 use TinyBlocks\Currency\Currency;
 
-$currency = Currency::USD;
+Currency::USD->value;               # USD
+Currency::USD->getFractionDigits(); # 2
+Currency::JPY->getFractionDigits(); # 0
+Currency::KWD->getFractionDigits(); # 3
+Currency::CLF->getFractionDigits(); # 4
+```
 
-$currency->name;                # USD
-$currency->value;               # USD
-$currency->getFractionDigits(); # 2
+### Creating from a code
+
+`Currency` is a native backed enum. `from()` raises `ValueError` for an unknown code, and `tryFrom()` returns `null`.
+Codes are accepted in upper case only.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use TinyBlocks\Currency\Currency;
+
+Currency::from('BRL')->name; # BRL
+Currency::tryFrom('brl');    # null
 ```
 
 ### Withdrawn currencies
 
-A currency that leaves the standard keeps its case, so stored amounts can still be read. `isWithdrawn` tells it apart
-from a current one, which allows refusing it where a new amount is issued.
+A currency that left the standard keeps its case, so stored amounts can still be read. Use `isWithdrawn()` to refuse it
+where a new amount is issued.
 
 ```php
 <?php
@@ -57,8 +74,8 @@ declare(strict_types=1);
 
 use TinyBlocks\Currency\Currency;
 
-Currency::ZWG->isWithdrawn(); # false
-Currency::ZWL->isWithdrawn(); # true
+Currency::EUR->isWithdrawn(); # false
+Currency::HRK->isWithdrawn(); # true
 ```
 
 | Code  | Currency                      | Withdrawn in   | Replaced by |
@@ -72,7 +89,7 @@ Currency::ZWL->isWithdrawn(); # true
 
 ## License
 
-Currency is licensed under [MIT](LICENSE).
+**Currency** is licensed under [MIT](LICENSE).
 
 ## Contributing
 
