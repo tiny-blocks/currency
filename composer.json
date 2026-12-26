@@ -4,11 +4,15 @@
     "license": "MIT",
     "type": "library",
     "keywords": [
+        "php",
         "enum",
+        "money",
         "currency",
         "iso-4217",
+        "open-source",
         "tiny-blocks",
-        "value-object"
+        "value-object",
+        "currency-codes"
     ],
     "authors": [
         {
