@@ -5,9 +5,14 @@
 * [Overview](#overview)
 * [Installation](#installation)
 * [How to use](#how-to-use)
-    + [Reading a currency](#reading-a-currency)
-    + [Creating from a code](#creating-from-a-code)
-    + [Withdrawn currencies](#withdrawn-currencies)
+    + [Creating](#creating)
+        - [from](#from)
+        - [tryFrom](#tryfrom)
+    + [Reading](#reading)
+        - [name and value](#name-and-value)
+        - [cases](#cases)
+        - [getFractionDigits](#getfractiondigits)
+        - [isWithdrawn](#iswithdrawn)
 * [License](#license)
 * [Contributing](#contributing)
 
@@ -16,8 +21,8 @@
 An enum with the [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) currency codes and the number of fraction
 digits of each one, so an amount is never rounded to two digits when the currency has zero, three, or four.
 
-Codes without fraction digits, such as precious metals and testing codes, are not included. The library does not hold
-amounts, exchange rates, or symbols.
+Codes without fraction digits, such as precious metals, testing codes, and units of account, are not included. The
+library does not hold amounts, exchange rates, or symbols.
 
 ## Installation
 
@@ -27,10 +32,7 @@ composer require tiny-blocks/currency
 
 ## How to use
 
-### Reading a currency
-
-Each case is named after its alphabetic code. `getFractionDigits()` returns how many digits an amount in that currency
-has after the decimal separator.
+`Currency` is a native backed enum with one case per alphabetic code. Two currencies are compared with `===`.
 
 ```php
 <?php
@@ -39,43 +41,80 @@ declare(strict_types=1);
 
 use TinyBlocks\Currency\Currency;
 
-Currency::USD->value;               # USD
-Currency::USD->getFractionDigits(); # 2
-Currency::JPY->getFractionDigits(); # 0
-Currency::KWD->getFractionDigits(); # 3
-Currency::CLF->getFractionDigits(); # 4
+$currency = Currency::from('JPY');
+
+$currency->value;               # JPY
+$currency->isWithdrawn();       # false
+$currency->getFractionDigits(); # 0
+
+$currency === Currency::JPY; # true
 ```
 
-### Creating from a code
+The short examples below use the same imports.
 
-`Currency` is a native backed enum. `from()` raises `ValueError` for an unknown code, and `tryFrom()` returns `null`.
-Codes are accepted in upper case only.
+### Creating
+
+#### from
+
+Returns the currency of a code. Codes are accepted in upper case only.
 
 ```php
-<?php
-
-declare(strict_types=1);
-
-use TinyBlocks\Currency\Currency;
-
 Currency::from('BRL')->name; # BRL
-Currency::tryFrom('brl');    # null
 ```
 
-### Withdrawn currencies
+Raises `ValueError`, a native exception of PHP, when the code is unknown.
 
-A currency that left the standard keeps its case, so stored amounts can still be read. Use `isWithdrawn()` to refuse it
-where a new amount is issued.
+#### tryFrom
+
+Does the same as [from](#from), and returns `null` when the code is unknown. Use it to validate input.
 
 ```php
-<?php
+Currency::tryFrom('brl'); # null
+```
 
-declare(strict_types=1);
+### Reading
 
-use TinyBlocks\Currency\Currency;
+#### name and value
 
-Currency::EUR->isWithdrawn(); # false
-Currency::HRK->isWithdrawn(); # true
+Both hold the alphabetic code. Store `value`, and read it back with [from](#from).
+
+```php
+Currency::USD->value; # USD
+```
+
+#### cases
+
+Lists every currency, withdrawn ones included.
+
+```php
+$current = array_filter(Currency::cases(), static fn(Currency $currency): bool => !$currency->isWithdrawn());
+in_array(Currency::HRK, $current, strict: true); # false
+```
+
+#### getFractionDigits
+
+Returns how many digits an amount in the currency has after the decimal separator.
+
+```php
+number_format(num: 1050, decimals: Currency::USD->getFractionDigits()); # 1,050.00
+number_format(num: 1050, decimals: Currency::KWD->getFractionDigits()); # 1,050.000
+```
+
+| Digits | Currencies                                                                          |
+|--------|-------------------------------------------------------------------------------------|
+| 0      | BIF, CLP, DJF, GNF, ISK, JPY, KMF, KRW, PYG, RWF, UGX, UYI, VND, VUV, XAF, XOF, XPF |
+| 2      | Every other one.                                                                    |
+| 3      | BHD, IQD, JOD, KWD, LYD, OMR, TND                                                   |
+| 4      | CLF, UYW                                                                            |
+
+#### isWithdrawn
+
+Tells whether the currency left the standard. A withdrawn currency keeps its case, so stored amounts can still be read.
+Refuse it where a new amount is issued.
+
+```php
+Currency::ZWG->isWithdrawn(); # false
+Currency::ZWL->isWithdrawn(); # true
 ```
 
 | Code  | Currency                      | Withdrawn in   | Replaced by |
