@@ -8,10 +8,13 @@
     + [Creating](#creating)
         - [from](#from)
         - [tryFrom](#tryfrom)
+        - [fromNumericCode and tryFromNumericCode](#fromnumericcode-and-tryfromnumericcode)
     + [Reading](#reading)
         - [name and value](#name-and-value)
         - [cases](#cases)
+        - [numericCode](#numericcode)
         - [getFractionDigits](#getfractiondigits)
+        - [isFund](#isfund)
         - [isWithdrawn](#iswithdrawn)
 * [License](#license)
 * [Contributing](#contributing)
@@ -21,8 +24,8 @@
 An enum with the [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) currency codes and the number of fraction
 digits of each one, so an amount is never rounded to two digits when the currency has zero, three, or four.
 
-Codes without fraction digits, such as precious metals, testing codes, and units of account, are not included. The
-library does not hold amounts, exchange rates, or symbols.
+Codes for which ISO 4217 defines no number of fraction digits, such as precious metals and testing codes, are not
+included. The library does not hold amounts, exchange rates, or symbols.
 
 ## Installation
 
@@ -72,6 +75,20 @@ Does the same as [from](#from), and returns `null` when the code is unknown. Use
 Currency::tryFrom('brl'); # null
 ```
 
+#### fromNumericCode and tryFromNumericCode
+
+Return the currency of a three-digit code, which is a string because of its leading zeros. A number shared by a
+withdrawn and a current currency gives the current one.
+
+```php
+Currency::fromNumericCode(code: '036')->value; # AUD
+Currency::fromNumericCode(code: '532')->value; # XCG
+Currency::tryFromNumericCode(code: '999');     # null
+```
+
+When the code is unknown, `tryFromNumericCode` returns `null`, and `fromNumericCode` raises
+`TinyBlocks\Currency\Exceptions\UnknownNumericCode`, which is a `ValueError`.
+
 ### Reading
 
 #### name and value
@@ -84,11 +101,19 @@ Currency::USD->value; # USD
 
 #### cases
 
-Lists every currency, withdrawn ones included.
+Lists every currency of the enum, the withdrawn ones and the funds included.
 
 ```php
-$current = array_filter(Currency::cases(), static fn(Currency $currency): bool => !$currency->isWithdrawn());
-in_array(Currency::HRK, $current, strict: true); # false
+$isPayable = static fn(Currency $currency): bool => !$currency->isFund() && !$currency->isWithdrawn();
+in_array(Currency::HRK, array_filter(Currency::cases(), $isPayable), strict: true); # false
+```
+
+#### numericCode
+
+Returns the three-digit code that payment and bank formats ask for, with its leading zeros.
+
+```php
+Currency::BRL->numericCode(); # 986
 ```
 
 #### getFractionDigits
@@ -107,10 +132,19 @@ number_format(num: 1050, decimals: Currency::KWD->getFractionDigits()); # 1,050.
 | 3      | BHD, IQD, JOD, KWD, LYD, OMR, TND                                                   |
 | 4      | CLF, UYW                                                                            |
 
+#### isFund
+
+Tells whether ISO 4217 marks the code as a fund, such as a unit of account, which is not money that a person pays with.
+
+```php
+Currency::CLF->isFund(); # true
+Currency::CLP->isFund(); # false
+```
+
 #### isWithdrawn
 
-Tells whether the currency left the standard. A withdrawn currency keeps its case, so stored amounts can still be read.
-Refuse it where a new amount is issued.
+Tells whether the currency left the standard. The codes below left it and keep their case, so stored amounts can still
+be read. Refuse them where a new amount is issued.
 
 ```php
 Currency::ZWG->isWithdrawn(); # false
