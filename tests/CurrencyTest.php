@@ -2,13 +2,28 @@
 
 declare(strict_types=1);
 
-namespace TinyBlocks\Currency;
+namespace Test\TinyBlocks\Currency;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use TinyBlocks\Currency\Currency;
+use TinyBlocks\Currency\Exceptions\UnknownNumericCode;
+use ValueError;
 
 final class CurrencyTest extends TestCase
 {
+    #[DataProvider('numericCodesDataProvider')]
+    public function testNumericCodeWhenAskedThenReturnsThreeDigits(string $code, Currency $currency): void
+    {
+        /** @Given a currency with a known numeric code */
+
+        /** @When asking for its numeric code */
+        $actual = $currency->numericCode();
+
+        /** @Then the code is returned with its leading zeros */
+        self::assertSame($code, $actual);
+    }
+
     #[DataProvider('currentCurrenciesDataProvider')]
     public function testIsWithdrawnWhenCodeIsCurrentThenReturnsFalse(Currency $currency): void
     {
@@ -19,6 +34,122 @@ final class CurrencyTest extends TestCase
 
         /** @Then the currency is reported as current */
         self::assertFalse($actual);
+    }
+
+    #[DataProvider('unknownNumericCodesDataProvider')]
+    public function testTryFromNumericCodeWhenCodeIsUnknownThenReturnsNull(string $code): void
+    {
+        /** @Given a text that is the numeric code of no currency */
+
+        /** @When asking for the currency of the code, or null */
+        $actual = Currency::tryFromNumericCode(code: $code);
+
+        /** @Then no currency is returned */
+        self::assertNull($actual);
+    }
+
+    #[DataProvider('numericCodesDataProvider')]
+    public function testFromNumericCodeWhenCodeIsKnownThenReturnsTheCurrency(string $code, Currency $currency): void
+    {
+        /** @Given the numeric code of a currency */
+
+        /** @When asking for the currency of the code */
+        $actual = Currency::fromNumericCode(code: $code);
+
+        /** @Then the currency is returned */
+        self::assertSame($currency, $actual);
+    }
+
+    public function testCurrenciesWhenDigestedThenFactsMatchThePublishedLists(): void
+    {
+        /** @Given a template with every fact of a currency */
+        $template = '%s %s %s %d %d %d';
+
+        /** @And the facts of every currency of the enum */
+        $facts = array_map(static fn(Currency $currency): string => sprintf(
+            $template,
+            $currency->name,
+            $currency->value,
+            $currency->numericCode(),
+            $currency->getFractionDigits(),
+            $currency->isFund(),
+            $currency->isWithdrawn()
+        ), Currency::cases());
+
+        /** @When digesting them */
+        $digest = hash('sha256', implode("\n", $facts));
+
+        /** @Then the digest is the one of the lists published by ISO-4217 on 2026-09-17 and 2026-01-01 */
+        self::assertSame(
+            '05a28ee851e1bfb8ae136707b3b404e4291d75b41f1550421c3e17b850a9a21c',
+            $digest,
+            'A fact of a currency changed. Run make compare-with-iso-4217 before you change the digest.'
+        );
+    }
+
+    #[DataProvider('numericCodesDataProvider')]
+    public function testTryFromNumericCodeWhenCodeIsKnownThenReturnsTheCurrency(string $code, Currency $currency): void
+    {
+        /** @Given the numeric code of a currency */
+
+        /** @When asking for the currency of the code, or null */
+        $actual = Currency::tryFromNumericCode(code: $code);
+
+        /** @Then the currency is returned */
+        self::assertSame($currency, $actual);
+    }
+
+    public function testFromNumericCodeWhenCodeIsUnprintableThenMessageEscapesIt(): void
+    {
+        /** @Given a text that would start a second line in a log */
+        $code = "036\n\x00";
+
+        /** @Then an exception that names the text on one line is raised */
+        $this->expectException(UnknownNumericCode::class);
+        $this->expectExceptionMessage('Numeric code <036\n\000> belongs to no currency.');
+
+        /** @When asking for the currency of the text */
+        Currency::fromNumericCode(code: $code);
+    }
+
+    public function testIsFundWhenEveryCurrencyIsAskedThenOnlyTheFundsAreReported(): void
+    {
+        /** @Given every currency of the enum */
+        $currencies = Currency::cases();
+
+        /** @When keeping only the fund codes */
+        $funds = array_filter($currencies, static fn(Currency $currency): bool => $currency->isFund());
+
+        /** @Then exactly the codes that ISO-4217 marks as funds are kept */
+        self::assertSame(
+            ['BOV', 'CHE', 'CHW', 'CLF', 'COU', 'MXV', 'USN', 'UYI', 'UYW', 'XAD'],
+            array_column($funds, 'value')
+        );
+    }
+
+    public function testFromNumericCodeWhenCodeIsUnknownThenRaisesTheSameErrorAsFrom(): void
+    {
+        /** @Given a numeric code that no currency has */
+        $code = '999';
+
+        /** @Then the native error that an unknown alphabetic code raises is caught */
+        $this->expectException(ValueError::class);
+
+        /** @When asking for the currency of the code */
+        Currency::fromNumericCode(code: $code);
+    }
+
+    public function testFromNumericCodeWhenCodeIsUnknownThenRaisesUnknownNumericCode(): void
+    {
+        /** @Given a numeric code that no currency has */
+        $code = '999';
+
+        /** @Then an exception that names the code is raised */
+        $this->expectException(UnknownNumericCode::class);
+        $this->expectExceptionMessage('Numeric code <999> belongs to no currency.');
+
+        /** @When asking for the currency of the code */
+        Currency::fromNumericCode(code: $code);
     }
 
     #[DataProvider('fractionDigitsDataProvider')]
@@ -35,20 +166,6 @@ final class CurrencyTest extends TestCase
         self::assertSame($expected, $actual);
     }
 
-    #[DataProvider('currenciesDataProvider')]
-    public function testCurrencyCodeWhenAccessedThenNameAndValueAreThreeCharactersLong(
-        string $name,
-        string $value
-    ): void {
-        /** @Given a currency case from the data provider */
-
-        /** @When inspecting the lengths of the name and the value */
-
-        /** @Then both are exactly three characters long */
-        self::assertSame(3, strlen($name));
-        self::assertSame(3, strlen($value));
-    }
-
     public function testIsWithdrawnWhenEveryCurrencyIsAskedThenOnlyTheWithdrawnOnesAreReported(): void
     {
         /** @Given every currency of the enum */
@@ -61,12 +178,33 @@ final class CurrencyTest extends TestCase
         self::assertSame(['ANG', 'BGN', 'CUC', 'HRK', 'SLL', 'ZWL'], array_column($withdrawn, 'value'));
     }
 
-    public static function currenciesDataProvider(): array
+    public function testFromNumericCodeWhenEveryCurrencyIsReadBackThenOnlyTheReplacedGuilderIsMissing(): void
     {
-        return array_map(static fn(Currency $currency): array => [
-            'name'  => $currency->name,
-            'value' => $currency->value
-        ], Currency::cases());
+        /** @Given every currency of the enum */
+        $currencies = Currency::cases();
+
+        /** @When reading each one back from its own numeric code */
+        $replaced = array_filter(
+            $currencies,
+            static fn(Currency $currency): bool => Currency::fromNumericCode(
+                code: $currency->numericCode()
+            ) !== $currency
+        );
+
+        /** @Then only the withdrawn guilder is not returned, because the Caribbean guilder has its number */
+        self::assertSame(['ANG'], array_column($replaced, 'value'));
+    }
+
+    public static function numericCodesDataProvider(): array
+    {
+        return [
+            'Lek, with two leading zeros'            => ['code' => '008', 'currency' => Currency::ALL],
+            'Argentine Peso, with a leading zero'    => ['code' => '032', 'currency' => Currency::ARS],
+            'Australian Dollar, with a leading zero' => ['code' => '036', 'currency' => Currency::AUD],
+            'Bulgarian Lev, withdrawn'               => ['code' => '975', 'currency' => Currency::BGN],
+            'Brazilian Real'                         => ['code' => '986', 'currency' => Currency::BRL],
+            'Caribbean Guilder, with a shared code'  => ['code' => '532', 'currency' => Currency::XCG]
+        ];
     }
 
     public static function fractionDigitsDataProvider(): array
@@ -114,6 +252,19 @@ final class CurrencyTest extends TestCase
             'Zimbabwe Gold, the successor of ZWL'     => ['currency' => Currency::ZWG],
             'Caribbean Guilder, the successor of ANG' => ['currency' => Currency::XCG],
             'Cuban Peso, the successor of CUC'        => ['currency' => Currency::CUP]
+        ];
+    }
+
+    public static function unknownNumericCodesDataProvider(): array
+    {
+        return [
+            'Empty text'                  => ['code' => ''],
+            'Alphabetic code'             => ['code' => 'AUD'],
+            'Number of no currency'       => ['code' => '999'],
+            'Code with an extra zero'     => ['code' => '0036'],
+            'Code without leading zero'   => ['code' => '36'],
+            'Code with a decimal part'    => ['code' => '986.0'],
+            'Code with surrounding space' => ['code' => ' 036']
         ];
     }
 }

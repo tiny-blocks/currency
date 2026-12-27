@@ -43,6 +43,10 @@ test-file: ## Run tests for a specific file (usage: make test-file FILE=ClassNam
 review: ## Run lint and static analysis
 	@${DOCKER_RUN} composer review
 
+.PHONY: compare-with-iso-4217
+compare-with-iso-4217: ## Compare the enum with the lists published by ISO 4217
+	@${DOCKER_RUN} php scripts/compare-with-iso-4217.php
+
 .PHONY: show-reports
 show-reports: ## Open coverage and mutation reports in the browser
 	@sensible-browser reports/coverage/coverage-html/index.html reports/coverage/mutation-report.html
@@ -72,7 +76,7 @@ help: ## Display this help message
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "$(YELLOW)%-25s$(RESET) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$$(printf '$(GREEN)')Quality$$(printf '$(RESET)')"
-	@grep -E '^(review):.*?## .*$$' $(MAKEFILE_LIST) \
+	@grep -E '^(review|compare-with-iso-4217):.*?## .*$$' $(MAKEFILE_LIST) \
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "$(YELLOW)%-25s$(RESET) %s\n", $$1, $$2}'
 	@echo ""
 	@echo "$$(printf '$(GREEN)')Reports$$(printf '$(RESET)')"
