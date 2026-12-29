@@ -2,8 +2,6 @@
 
 [![License](https://img.shields.io/badge/license-MIT-green)](https://github.com/tiny-blocks/currency/blob/main/LICENSE)
 
-Documentation: [tiny-blocks.github.io/currency](https://tiny-blocks.github.io/currency/)
-
 * [Overview](#overview)
 * [Installation](#installation)
 * [How to use](#how-to-use)
@@ -28,6 +26,8 @@ digits of each one, so an amount is never rounded to two digits when the currenc
 
 Codes for which ISO 4217 defines no number of fraction digits, such as precious metals and testing codes, are not
 included. The library does not hold amounts, exchange rates, or symbols.
+
+Documentation: [tiny-blocks.github.io/currency](https://tiny-blocks.github.io/currency/)
 
 ## Installation
 
