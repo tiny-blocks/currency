@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Compares the enum with the lists that ISO 4217 publishes, prints every difference, and ends with code 1 when there is
  * one. List one has the current codes and list three the withdrawn ones. A code in both is current.
  *
- * After a change of the enum, put the new digest in tests/CurrencyTest.php.
+ * After a change of the enum, put the new digest in tests/Unit/CurrencyTest.php.
  */
 
 use TinyBlocks\Currency\Currency;
@@ -50,7 +50,7 @@ foreach (Currency::cases() as $currency) {
 
     $declared[$code] = $currency->isWithdrawn()
         ? sprintf($withdrawnTemplate, $code, $number)
-        : sprintf($currentTemplate, $code, $number, $currency->getFractionDigits(), $kind);
+        : sprintf($currentTemplate, $code, $number, $currency->fractionDigits(), $kind);
 }
 
 $differences = [...array_diff_assoc($published, $declared), ...array_diff_assoc($declared, $published)];

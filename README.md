@@ -13,7 +13,7 @@
         - [name and value](#name-and-value)
         - [cases](#cases)
         - [numericCode](#numericcode)
-        - [getFractionDigits](#getfractiondigits)
+        - [fractionDigits](#fractiondigits)
         - [isFund](#isfund)
         - [isWithdrawn](#iswithdrawn)
 * [License](#license)
@@ -50,7 +50,7 @@ $currency = Currency::from('JPY');
 
 $currency->value;               # JPY
 $currency->isWithdrawn();       # false
-$currency->getFractionDigits(); # 0
+$currency->fractionDigits(); # 0
 
 $currency === Currency::JPY; # true
 ```
@@ -118,13 +118,13 @@ Returns the three-digit code that payment and bank formats ask for, with its lea
 Currency::BRL->numericCode(); # 986
 ```
 
-#### getFractionDigits
+#### fractionDigits
 
 Returns how many digits an amount in the currency has after the decimal separator.
 
 ```php
-number_format(num: 1050, decimals: Currency::USD->getFractionDigits()); # 1,050.00
-number_format(num: 1050, decimals: Currency::KWD->getFractionDigits()); # 1,050.000
+number_format(num: 1050, decimals: Currency::USD->fractionDigits()); # 1,050.00
+number_format(num: 1050, decimals: Currency::KWD->fractionDigits()); # 1,050.000
 ```
 
 | Digits | Currencies                                                                          |
