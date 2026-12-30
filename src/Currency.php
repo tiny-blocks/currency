@@ -11,7 +11,7 @@ use TinyBlocks\Currency\Exceptions\UnknownNumericCode;
  *
  * <p>Each case is the three-letter alphabetic code defined in ISO-4217. The matching three-digit code is
  * exposed via {@see Currency::numericCode()}, and the number of fraction digits used in monetary amounts
- * via {@see Currency::getFractionDigits()}.</p>
+ * via {@see Currency::fractionDigits()}.</p>
  *
  * @see https://www.iso.org/iso-4217-currency-codes.html
  */
@@ -446,7 +446,7 @@ enum Currency: string
      *
      * @return int The number of fraction digits.
      */
-    public function getFractionDigits(): int
+    public function fractionDigits(): int
     {
         return match ($this->value) {
             'BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW', 'PYG', 'RWF',

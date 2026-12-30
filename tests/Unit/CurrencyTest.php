@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Test\TinyBlocks\Currency;
+namespace Test\TinyBlocks\Currency\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -71,7 +71,7 @@ final class CurrencyTest extends TestCase
             $currency->name,
             $currency->value,
             $currency->numericCode(),
-            $currency->getFractionDigits(),
+            $currency->fractionDigits(),
             $currency->isFund(),
             $currency->isWithdrawn()
         ), Currency::cases());
@@ -160,7 +160,7 @@ final class CurrencyTest extends TestCase
         /** @Given a currency with a known number of fraction digits */
 
         /** @When asking for the number of fraction digits */
-        $actual = $currency->getFractionDigits();
+        $actual = $currency->fractionDigits();
 
         /** @Then the returned number matches the expected one */
         self::assertSame($expected, $actual);
