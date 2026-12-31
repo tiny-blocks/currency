@@ -5,29 +5,18 @@
 * [Overview](#overview)
 * [Installation](#installation)
 * [How to use](#how-to-use)
-    + [Creating](#creating)
-        - [from](#from)
-        - [tryFrom](#tryfrom)
-        - [fromNumericCode and tryFromNumericCode](#fromnumericcode-and-tryfromnumericcode)
-    + [Reading](#reading)
-        - [name and value](#name-and-value)
-        - [cases](#cases)
-        - [numericCode](#numericcode)
-        - [fractionDigits](#fractiondigits)
-        - [isFund](#isfund)
-        - [isWithdrawn](#iswithdrawn)
+    + [Currency](#currency-1)
 * [License](#license)
 * [Contributing](#contributing)
 
 ## Overview
 
-An enum with the [ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) currency codes and the number of fraction
-digits of each one, so an amount is never rounded to two digits when the currency has zero, three, or four.
+[Currency](https://tiny-blocks.github.io/currency/) is an enum with the
+[ISO 4217](https://www.iso.org/iso-4217-currency-codes.html) currency codes and the number of fraction digits of each
+one, so an amount is never rounded to two digits when the currency has zero, three, or four.
 
 Codes for which ISO 4217 defines no number of fraction digits, such as precious metals and testing codes, are not
 included. The library does not hold amounts, exchange rates, or symbols.
-
-Documentation: [tiny-blocks.github.io/currency](https://tiny-blocks.github.io/currency/)
 
 ## Installation
 
@@ -37,7 +26,7 @@ composer require tiny-blocks/currency
 
 ## How to use
 
-`Currency` is a native backed enum with one case per alphabetic code. Two currencies are compared with `===`.
+Get the currency from its code, and read everything else from it.
 
 ```php
 <?php
@@ -48,20 +37,31 @@ use TinyBlocks\Currency\Currency;
 
 $currency = Currency::from('JPY');
 
-$currency->value;               # JPY
-$currency->isWithdrawn();       # false
+$currency->value;            # JPY
+$currency->isWithdrawn();    # false
 $currency->fractionDigits(); # 0
 
 $currency === Currency::JPY; # true
 ```
 
-The short examples below use the same imports.
+The short examples below use the same import.
 
-### Creating
+The exceptions are in `TinyBlocks\Currency\Exceptions`.
 
-#### from
+### Currency
 
-Returns the currency of a code. Codes are accepted in upper case only.
+A native backed enum with one case per alphabetic code. Two currencies are compared with `===`.
+
+The properties `name` and `value` both hold the alphabetic code. Store `value`, and read it back with
+[Currency::from](#currencyfrom).
+
+```php
+Currency::USD->value; # USD
+```
+
+#### Currency::from
+
+Returns the currency of an alphabetic code. Codes are accepted in upper case only.
 
 ```php
 Currency::from('BRL')->name; # BRL
@@ -69,39 +69,35 @@ Currency::from('BRL')->name; # BRL
 
 Raises `ValueError`, a native exception of PHP, when the code is unknown.
 
-#### tryFrom
+#### Currency::tryFrom
 
-Does the same as [from](#from), and returns `null` when the code is unknown. Use it to validate input.
+Does the same as [Currency::from](#currencyfrom), and returns `null` when the code is unknown. Use it to validate input.
 
 ```php
 Currency::tryFrom('brl'); # null
 ```
 
-#### fromNumericCode and tryFromNumericCode
+#### Currency::fromNumericCode
 
-Return the currency of a three-digit code, which is a string because of its leading zeros. A number shared by a
+Returns the currency of a three-digit code, which is a string because of its leading zeros. A number shared by a
 withdrawn and a current currency gives the current one.
 
 ```php
 Currency::fromNumericCode(code: '036')->value; # AUD
 Currency::fromNumericCode(code: '532')->value; # XCG
-Currency::tryFromNumericCode(code: '999');     # null
 ```
 
-When the code is unknown, `tryFromNumericCode` returns `null`, and `fromNumericCode` raises
-`TinyBlocks\Currency\Exceptions\UnknownNumericCode`, which is a `ValueError`.
+Raises `UnknownNumericCode`, which is a `ValueError`, when the code is unknown.
 
-### Reading
+#### Currency::tryFromNumericCode
 
-#### name and value
-
-Both hold the alphabetic code. Store `value`, and read it back with [from](#from).
+Does the same as [Currency::fromNumericCode](#currencyfromnumericcode), and returns `null` when the code is unknown.
 
 ```php
-Currency::USD->value; # USD
+Currency::tryFromNumericCode(code: '999'); # null
 ```
 
-#### cases
+#### Currency::cases
 
 Lists every currency of the enum, the withdrawn ones and the funds included.
 
@@ -110,7 +106,7 @@ $isPayable = static fn(Currency $currency): bool => !$currency->isFund() && !$cu
 in_array(Currency::HRK, array_filter(Currency::cases(), $isPayable), strict: true); # false
 ```
 
-#### numericCode
+#### Currency::numericCode
 
 Returns the three-digit code that payment and bank formats ask for, with its leading zeros.
 
@@ -118,7 +114,7 @@ Returns the three-digit code that payment and bank formats ask for, with its lea
 Currency::BRL->numericCode(); # 986
 ```
 
-#### fractionDigits
+#### Currency::fractionDigits
 
 Returns how many digits an amount in the currency has after the decimal separator.
 
@@ -134,7 +130,7 @@ number_format(num: 1050, decimals: Currency::KWD->fractionDigits()); # 1,050.000
 | 3      | BHD, IQD, JOD, KWD, LYD, OMR, TND                                                   |
 | 4      | CLF, UYW                                                                            |
 
-#### isFund
+#### Currency::isFund
 
 Tells whether ISO 4217 marks the code as a fund, such as a unit of account, which is not money that a person pays with.
 
@@ -143,7 +139,7 @@ Currency::CLF->isFund(); # true
 Currency::CLP->isFund(); # false
 ```
 
-#### isWithdrawn
+#### Currency::isWithdrawn
 
 Tells whether the currency left the standard. The codes below left it and keep their case, so stored amounts can still
 be read. Refuse them where a new amount is issued.
